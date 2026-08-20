@@ -7,7 +7,7 @@ import (
 )
 
 func TestButtonMapping(t *testing.T) {
-	buttons := []int{4, 5, 6, 7, 8, 9, 10, 11}
+	buttons := []int{6, 7, 8, 9, 10, 11}
 	for _, logical := range buttons {
 		bit, ok := buttonBit(logical)
 		if !ok {
@@ -18,7 +18,8 @@ func TestButtonMapping(t *testing.T) {
 			t.Fatalf("bit %d maps to %d, want %d", bit, got, logical)
 		}
 	}
-	for _, b := range []int{1, 2, 3} {
+	// 标准键 1..5 由钩子 (XButton) 派发, 扩展不应映射, 避免双发
+	for _, b := range []int{1, 2, 3, 4, 5} {
 		if _, ok := buttonBit(b); ok {
 			t.Fatalf("buttonBit(%d) should not be mapped", b)
 		}

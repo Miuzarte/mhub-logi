@@ -9,6 +9,7 @@ package mhublogi
 import (
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"sync"
 
@@ -40,7 +41,7 @@ type logitechExt struct {
 func newExtension(raw json.RawMessage, logf func(format string, args ...any)) (mhub.DeviceExtension, error) {
 	var s settings
 	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &s); err != nil {
+		if err := jsonv2.Unmarshal(raw, &s); err != nil {
 			return nil, fmt.Errorf("mhublogi: parse settings: %w", err)
 		}
 	}
@@ -57,6 +58,7 @@ func newExtension(raw json.RawMessage, logf func(format string, args ...any)) (m
 // Start 打开 HID++ 0x8110 监听, 首次连接失败时由 Monitor 内部自动重试,
 // 因此错误只记录日志而不向上返回
 func (e *logitechExt) Start(ctx context.Context) error {
+	logihidpp.Logf = e.logf
 	var (
 		m   *logihidpp.Monitor
 		err error
@@ -71,6 +73,9 @@ func (e *logitechExt) Start(ctx context.Context) error {
 	e.mu.Unlock()
 	if err != nil {
 		e.logf("mhublogi: %v (后台自动重试)", err)
+	} else if m != nil {
+		e.logf("mhublogi: 0x8110 monitor started (device %s, state %04X)",
+			m.DevicePath(), m.State())
 	}
 	return nil
 }
@@ -97,6 +102,7 @@ func (e *logitechExt) Events() <-chan mhub.DeviceEvent {
 				}
 				btn, ok := bitButton(ev.Bit)
 				if !ok {
+					// bit 0..2 是标准键 G1/G2/G3, 事件由系统输入/钩子派发, 这里跳过
 					continue
 				}
 				out <- mhub.DeviceEvent{

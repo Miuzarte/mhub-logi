@@ -2,13 +2,11 @@ package mhublogi
 
 import logihidpp "github.com/Miuzarte/logi-hidpp"
 
-// G502X 扩展键 0x8110 位图 (2026-08 本机校准), 逻辑键号沿用 G Hub 编号,
-// 标准键 1..3 的 bit 记录在 logi-hidpp 的 g502x.go, 事件走系统轮询,
-// 拇指侧键 4/5 在部分板载配置下不输出 XButton, 改由这里分发,
-// 扩展键 7..11 与 G Hub 编号一致
+// G502X 扩展键 0x8110 位图 (2026-08 本机校准), 逻辑键号沿用 G Hub 编号
+//
+// 标准键 1..5 (含拇指侧键 4/5) 由系统输入/WH_MOUSE_LL 钩子派发 (XButton),
+// 这里只映射真正走 0x8110 的扩展键 6..11:
 const (
-	BIT_BACK        = logihidpp.Bit3  // 逻辑 4 后退侧键
-	BIT_FORWARD     = logihidpp.Bit5  // 逻辑 5 前进侧键
 	BIT_G6          = logihidpp.Bit4  // 逻辑 6 拇指尖侧键
 	BIT_WHEEL_LEFT  = logihidpp.Bit6  // 逻辑 7 滚轮左倾
 	BIT_WHEEL_RIGHT = logihidpp.Bit7  // 逻辑 8 滚轮右倾
@@ -20,10 +18,6 @@ const (
 // buttonBit 返回逻辑键号对应的 0x8110 bit
 func buttonBit(button int) (logihidpp.Bit, bool) {
 	switch button {
-	case 4:
-		return BIT_BACK, true
-	case 5:
-		return BIT_FORWARD, true
 	case 6:
 		return BIT_G6, true
 	case 7:
@@ -43,10 +37,6 @@ func buttonBit(button int) (logihidpp.Bit, bool) {
 // bitButton 返回 0x8110 bit 对应的逻辑键号
 func bitButton(bit logihidpp.Bit) (int, bool) {
 	switch bit {
-	case BIT_BACK:
-		return 4, true
-	case BIT_FORWARD:
-		return 5, true
 	case BIT_G6:
 		return 6, true
 	case BIT_WHEEL_LEFT:
